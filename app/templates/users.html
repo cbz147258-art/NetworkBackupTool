@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card shadow-sm border-0 border-top border-danger border-4">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+        <strong><i class="bi bi-people-fill text-danger"></i> 系统人事与权限管理</strong>
+        <button class="btn btn-sm btn-danger fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#addUserModal">
+            <i class="bi bi-person-plus-fill"></i> 注册新用户
+        </button>
+    </div>
+
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">UID</th>
+                        <th>登录账号</th>
+                        <th>当前角色权限</th>
+                        <th>账号创建时间</th>
+                        <th class="text-end pe-4">系统操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr>
+                        <td class="ps-4 text-muted">#{{ user.id }}</td>
+                        <td><strong><i class="bi bi-person-circle"></i> {{ user.username }}</strong></td>
+                        <td>
+                            {% if user.role == 'admin' %}
+                                <span class="badge bg-danger"><i class="bi bi-star-fill"></i> Admin (最高管理)</span>
+                            {% elif user.role == 'operator' %}
+                                <span class="badge bg-primary"><i class="bi bi-tools"></i> Operator (操作员)</span>
+                            {% else %}
+                                <span class="badge bg-secondary"><i class="bi bi-eye"></i> Guest (只读游客)</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-muted small">{{ user.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td class="text-end pe-4">
+
+                            {% if user.id == session.get('user_id') %}
+                                <span class="text-success fw-bold me-3"><i class="bi bi-shield-check"></i> 当前登录账号</span>
+                            {% else %}
+
+                                <form action="{{ url_for('auth.update_role', user_id=user.id) }}" method="POST" class="d-inline-block me-2">
+                                    <div class="input-group input-group-sm shadow-sm">
+                                        <select class="form-select border-secondary" name="role">
+                                            <option value="admin" {% if user.role == 'admin' %}selected{% endif %}>设为 Admin</option>
+                                            <option value="operator" {% if user.role == 'operator' %}selected{% endif %}>设为 Operator</option>
+                                            <option value="guest" {% if user.role == 'guest' %}selected{% endif %}>降为 Guest</option>
+                                        </select>
+                                        <button class="btn btn-outline-secondary fw-bold" type="submit">调权</button>
+                                    </div>
+                                </form>
+
+                                <form action="{{ url_for('auth.delete_user', user_id=user.id) }}" method="POST" class="d-inline-block" onsubmit="return confirm('⚠️ 警告：确定要永久注销账号 {{ user.username }} 吗？此操作无法撤销！');">
+                                    <button type="submit" class="btn btn-sm btn-danger shadow-sm"><i class="bi bi-person-x-fill"></i> 注销</button>
+                                </form>
+
+                            {% endif %}
+
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="addUserModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content border-danger">
+      <form action="{{ url_for('auth.add_user') }}" method="POST">
+          <div class="modal-header bg-dark text-white border-bottom border-danger">
+            <h5 class="modal-title"><i class="bi bi-person-plus-fill"></i> 系统人员注册通道</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body bg-light">
+            <div class="mb-3">
+                <label class="form-label fw-bold">分配登录账号</label>
+                <input type="text" class="form-control border-secondary" name="username" placeholder="建议使用员工姓名拼音" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-bold">初始登录密码</label>
+                <input type="password" class="form-control border-secondary" name="password" placeholder="请输入高强度密码" required>
+            </div>
+            <div class="mb-4">
+                <label class="form-label fw-bold text-danger">配置系统权限</label>
+                <select class="form-select border-danger fw-bold" name="role" required>
+                    <option value="guest" selected>Guest (游客：仅允许查看历史配置)</option>
+                    <option value="operator">Operator (操作员：允许下发指令与触发备份)</option>
+                    <option value="admin">Admin (管理员：拥有系统最高控制权)</option>
+                </select>
+                <div class="form-text text-muted mt-2"><i class="bi bi-info-circle"></i> 提示：高权限账号具备破坏网络的能力，请谨慎发放。</div>
+            </div>
+          </div>
+          <div class="modal-footer bg-white">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消登记</button>
+            <button type="submit" class="btn btn-danger fw-bold"><i class="bi bi-check-circle"></i> 确认注册并激活</button>
+          </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

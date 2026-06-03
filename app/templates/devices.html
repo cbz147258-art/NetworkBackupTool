@@ -1,0 +1,338 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card shadow-sm border-0">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+        <strong><i class="bi bi-router"></i> 设备资产管理</strong>
+
+        {% if session.get('role') in ['admin', 'operator'] %}
+        <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#addDeviceModal">
+            <i class="bi bi-plus-circle"></i> 纳管新设备
+        </button>
+        {% endif %}
+    </div>
+
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">ID</th>
+                        <th>IP 地址</th>
+                        <th>厂商 / 备注</th> <th>状态</th>
+                        <th class="text-end pe-4">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for device in devices %}
+                    <tr>
+                        <td class="ps-4 text-muted">#{{ device.id }}</td>
+                        <td><strong>{{ device.ip_address }}</strong></td>
+                        <td>
+                            <span class="badge bg-secondary">{{ device.vendor|upper }}</span>
+                            {% if device.remark %}
+                            <span class="badge bg-info text-dark ms-1">{{ device.remark }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if device.status == '在线' %}
+                                <span class="badge bg-success">在线</span>
+                            {% else %}
+                                <span class="badge bg-danger">{{ device.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end pe-4">
+
+                            {% if session.get('role') in ['admin', 'operator'] %}
+
+                            <button type="button"
+                                    id="auto-btn-{{ device.id }}"
+                                    class="btn btn-sm shadow-sm me-1 {{ 'btn-success' if device.auto_backup else 'btn-outline-secondary' }}"
+                                    onclick="toggleAutoBackup({{ device.id }})">
+                                <i class="bi {{ 'bi-cpu-fill' if device.auto_backup else 'bi-cpu' }}"></i>
+                                {{ '自动' if device.auto_backup else '手动' }}
+                            </button>
+
+                            <form action="{{ url_for('backup.trigger_backup', device_id=device.id) }}" method="POST" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-outline-success shadow-sm me-1"><i class="bi bi-cloud-arrow-down"></i> 备份</button>
+                            </form>
+                            {% endif %}
+
+                            {% if session.get('role') == 'admin' %}
+                            <button type="button" class="btn btn-sm btn-outline-primary shadow-sm me-1"
+                                    onclick="openEditModal({{ device.id }}, '{{ device.ip_address }}', '{{ device.vendor }}', '{{ device.remark }}', '{{ device.protocol }}', {{ device.port }}, '{{ device.username }}', '{{ device.auth_method }}', '{{ device.priv_key_path|default('', true)|replace('\\', '\\\\') }}', {{ device.backup_interval }})">
+                                <i class="bi bi-pencil-square"></i>
+                            </button>
+
+                            <form action="{{ url_for('device.delete_device', device_id=device.id) }}" method="POST" class="d-inline" onsubmit="return confirm('确定要删除吗？此操作不可逆！');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger shadow-sm"><i class="bi bi-trash"></i></button>
+                            </form>
+                            {% endif %}
+
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="5" class="text-center py-5 text-muted">
+                            <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                            暂无设备数据，请点击右上角添加网络设备。
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="addDeviceModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form action="{{ url_for('device.add_device') }}" method="POST">
+          <div class="modal-header bg-light">
+            <h5 class="modal-title"><i class="bi bi-plus-circle"></i> 纳管新设备</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <div class="row mb-3">
+                <div class="col-7">
+                    <label class="form-label fw-bold">IP 地址</label>
+                    <input type="text" class="form-control" name="ip_address" placeholder="例如: 192.168.56.10" required>
+                </div>
+                <div class="col-5">
+                    <label class="form-label fw-bold">设备厂商</label>
+                    <select class="form-select" name="vendor" required>
+                        <option value="Huawei">Huawei</option>
+                        <option value="H3C">H3C</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label fw-bold text-secondary">设备备注 / 别名 (选填)</label>
+                <input type="text" class="form-control" name="remark" placeholder="例如: R1 或 核心交换机">
+            </div>
+
+            <div class="mb-3 p-2 bg-light border rounded">
+                <label class="form-label fw-bold text-primary"><i class="bi bi-stopwatch"></i> 自动备份间隔 (分钟)</label>
+                <input type="number" class="form-control" name="backup_interval" value="1440" min="1">
+                <div class="form-text mt-1 text-muted">默认 1440 分钟，即系统每隔 24 小时自动拉取一次配置。</div>
+            </div>
+
+            <div class="row mb-3">
+                <div class="col">
+                    <label class="form-label fw-bold">连接协议</label>
+                    <select class="form-select" name="protocol">
+                        <option value="ssh">SSH</option>
+                        <option value="telnet">Telnet</option>
+                    </select>
+                </div>
+                <div class="col">
+                    <label class="form-label fw-bold">端口号</label>
+                    <input type="number" class="form-control" name="port" value="22">
+                </div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-bold">登录账号</label>
+                <input type="text" class="form-control" name="username" placeholder="例如: admin" required>
+            </div>
+
+            <div class="mb-3 p-3 bg-light border rounded">
+                <label class="form-label fw-bold text-primary mb-3"><i class="bi bi-shield-lock"></i> 安全认证模式</label>
+                <div class="d-flex mb-3">
+                    <div class="form-check me-4">
+                        <input class="form-check-input" type="radio" name="auth_method" id="authPwd" value="password" checked onchange="toggleAuthMode()">
+                        <label class="form-check-label fw-bold" for="authPwd">密码认证 (Password)</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="auth_method" id="authKey" value="key" onchange="toggleAuthMode()">
+                        <label class="form-check-label fw-bold text-success" for="authKey"><i class="bi bi-key-fill"></i> 免密认证 (SSH Key)</label>
+                    </div>
+                </div>
+
+                <div id="pwdInputBox">
+                    <input type="password" class="form-control" name="password" placeholder="请输入设备登录密码">
+                </div>
+
+                <div id="keyInputBox" class="d-none">
+                    <input type="text" class="form-control border-success" name="priv_key_path" placeholder="例如: C:\Keys\id_rsa 或 /root/.ssh/id_rsa">
+                    <div class="form-text text-muted mt-2"><i class="bi bi-info-circle"></i> 请输入本服务器上私钥文件的绝对路径。底层将调用 RSA/Ed25519 算法进行密钥交换。</div>
+                </div>
+            </div>
+
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+            <button type="submit" class="btn btn-primary"><i class="bi bi-hdd-network"></i> 确认纳管</button>
+          </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="editDeviceModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form id="editDeviceForm" method="POST">
+          <div class="modal-header bg-light">
+            <h5 class="modal-title"><i class="bi bi-pencil-square"></i> 编辑设备信息</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <div class="row mb-3">
+                <div class="col-7">
+                    <label class="form-label fw-bold">IP 地址</label>
+                    <input type="text" class="form-control" name="ip_address" id="edit_ip" required>
+                </div>
+                <div class="col-5">
+                    <label class="form-label fw-bold">设备厂商</label>
+                    <select class="form-select" name="vendor" id="edit_vendor" required>
+                        <option value="Huawei">Huawei</option>
+                        <option value="H3C">H3C</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label fw-bold text-secondary">设备备注 / 别名 (选填)</label>
+                <input type="text" class="form-control" name="remark" id="edit_remark" placeholder="例如: R1 或 核心交换机">
+            </div>
+
+            <div class="mb-3 p-2 bg-light border rounded">
+                <label class="form-label fw-bold text-primary"><i class="bi bi-stopwatch"></i> 自动备份间隔 (分钟)</label>
+                <input type="number" class="form-control" name="backup_interval" id="edit_backup_interval" value="1440" min="1">
+            </div>
+
+            <div class="row mb-3">
+                <div class="col">
+                    <label class="form-label fw-bold">连接协议</label>
+                    <select class="form-select" name="protocol" id="edit_protocol">
+                        <option value="ssh">SSH</option>
+                        <option value="telnet">Telnet</option>
+                    </select>
+                </div>
+                <div class="col">
+                    <label class="form-label fw-bold">端口号</label>
+                    <input type="number" class="form-control" name="port" id="edit_port" required>
+                </div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-bold">登录账号</label>
+                <input type="text" class="form-control" name="username" id="edit_username" required>
+            </div>
+
+            <div class="mb-3 p-3 bg-light border rounded">
+                <label class="form-label fw-bold text-primary mb-3"><i class="bi bi-shield-lock"></i> 安全认证模式</label>
+                <div class="d-flex mb-3">
+                    <div class="form-check me-4">
+                        <input class="form-check-input" type="radio" name="auth_method" id="editAuthPwd" value="password" onchange="toggleEditAuthMode()">
+                        <label class="form-check-label fw-bold" for="editAuthPwd">密码认证 (Password)</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="auth_method" id="editAuthKey" value="key" onchange="toggleEditAuthMode()">
+                        <label class="form-check-label fw-bold text-success" for="editAuthKey"><i class="bi bi-key-fill"></i> 免密认证 (SSH Key)</label>
+                    </div>
+                </div>
+
+                <div id="editPwdInputBox">
+                    <input type="password" class="form-control" name="password" id="edit_password" placeholder="留空则保持原密码不变">
+                </div>
+
+                <div id="editKeyInputBox" class="d-none">
+                    <input type="text" class="form-control border-success" name="priv_key_path" id="edit_priv_key_path" placeholder="私钥文件路径，留空则保持不变">
+                </div>
+            </div>
+
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+            <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> 保存修改</button>
+          </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+// 控制密码/密钥输入框的动态切换
+function toggleAuthMode() {
+    const mode = document.querySelector('input[name="auth_method"]:checked').value;
+    if (mode === 'password') {
+        document.getElementById('pwdInputBox').classList.remove('d-none');
+        document.getElementById('keyInputBox').classList.add('d-none');
+    } else {
+        document.getElementById('pwdInputBox').classList.add('d-none');
+        document.getElementById('keyInputBox').classList.remove('d-none');
+    }
+}
+
+function toggleEditAuthMode() {
+    const mode = document.querySelector('input[name="auth_method"]:checked', document.getElementById('editDeviceModal')).value;
+    if (mode === 'password') {
+        document.getElementById('editPwdInputBox').classList.remove('d-none');
+        document.getElementById('editKeyInputBox').classList.add('d-none');
+    } else {
+        document.getElementById('editPwdInputBox').classList.add('d-none');
+        document.getElementById('editKeyInputBox').classList.remove('d-none');
+    }
+}
+
+// 【修改】：接收 backup_interval 并在弹窗里赋值
+function openEditModal(id, ip, vendor, remark, protocol, port, username, auth_method, priv_key_path, backup_interval) {
+    var baseEditUrl = "{{ url_for('device.edit_device', device_id=0) }}".slice(0, -1);
+    document.getElementById('editDeviceForm').action = baseEditUrl + id;
+
+    document.getElementById('edit_ip').value = ip;
+    document.getElementById('edit_vendor').value = vendor;
+    document.getElementById('edit_remark').value = remark;
+    document.getElementById('edit_backup_interval').value = backup_interval; // 赋值时间间隔
+    document.getElementById('edit_protocol').value = protocol;
+    document.getElementById('edit_port').value = port;
+    document.getElementById('edit_username').value = username;
+
+    document.getElementById('edit_password').value = '';
+    document.getElementById('edit_priv_key_path').value = priv_key_path;
+
+    if (auth_method === 'key') {
+        document.getElementById('editAuthKey').checked = true;
+    } else {
+        document.getElementById('editAuthPwd').checked = true;
+    }
+    toggleEditAuthMode();
+
+    var editModal = new bootstrap.Modal(document.getElementById('editDeviceModal'));
+    editModal.show();
+}
+
+// ==========================================================
+// 【新增】：一键无刷新切换自动备份状态的 JS 脚本
+// ==========================================================
+function toggleAutoBackup(deviceId) {
+    fetch(`/device/toggle_auto_backup/${deviceId}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === 'success') {
+            const btn = document.getElementById(`auto-btn-${deviceId}`);
+            if (data.is_auto) {
+                // 变成绿色的开启状态
+                btn.className = 'btn btn-sm btn-success shadow-sm me-1';
+                btn.innerHTML = '<i class="bi bi-cpu-fill"></i> 自动';
+            } else {
+                // 变成灰色的关闭状态
+                btn.className = 'btn btn-sm btn-outline-secondary shadow-sm me-1';
+                btn.innerHTML = '<i class="bi bi-cpu"></i> 手动';
+            }
+        } else {
+            alert(data.message);
+        }
+    })
+    .catch(error => {
+        console.error('切换自动备份失败:', error);
+        alert('网络请求失败，请稍后重试！');
+    });
+}
+</script>
+{% endblock %}

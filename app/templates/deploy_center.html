@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-7 mb-4">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center py-3">
+                <strong><i class="bi bi-magic"></i> 自动化配置下发引擎</strong>
+                <span class="badge bg-warning text-dark">双模态引擎 Ready</span>
+            </div>
+            <div class="card-body bg-light">
+
+                <div class="mb-4 p-3 bg-white border rounded shadow-sm">
+                    <label class="form-label fw-bold text-primary"><i class="bi bi-hdd-network"></i> 1. 请选择目标设备：</label>
+                    <select class="form-select border-primary fw-bold" id="targetDeviceSelect">
+                        <option value="0" selected disabled>-- 点击下拉选择你要下发配置的设备 --</option>
+                        {% for device in devices %}
+                            <option value="{{ device.id }}">{{ device.ip_address }} ({{ device.vendor|upper }}) - {{ device.status }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="mb-3 p-3 bg-white border rounded shadow-sm">
+                    <label class="form-label fw-bold text-primary mb-3"><i class="bi bi-ui-checks"></i> 2. 构建配置意图：</label>
+
+                    <ul class="nav nav-pills mb-3" id="deployTabs" role="tablist">
+                      <li class="nav-item" role="presentation">
+                        <button class="nav-link active fw-bold" id="wizard-tab" data-bs-toggle="pill" data-bs-target="#wizard-pane" type="button" role="tab">场景向导模式</button>
+                      </li>
+                      <li class="nav-item" role="presentation">
+                        <button class="nav-link fw-bold" id="raw-tab" data-bs-toggle="pill" data-bs-target="#raw-pane" type="button" role="tab">极客命令行模式</button>
+                      </li>
+                    </ul>
+
+                    <div class="tab-content" id="deployTabsContent">
+                      <div class="tab-pane fade show active" id="wizard-pane" role="tabpanel">
+                          <select class="form-select border-secondary mb-3" id="scenarioSelect" onchange="toggleScenarioFields()">
+                              <option value="0" selected disabled>-- 请选择预设配置场景 --</option>
+                              <option value="1">1. 基础管理：修改设备主机名 (Hostname)</option>
+                              <option value="2">2. 接口配置：配置接口 IP 地址并激活</option>
+                              <option value="3">3. 二层网络：创建 VLAN 并配置描述</option>
+                              <option value="4">4. 路由配置：添加 IPv4 静态路由</option>
+                              <option value="5">5. 安全管控：一键关闭 / 开启指定端口</option>
+                              <option value="6">6. 动态路由：一键开启 OSPF 并宣告指定网段</option>
+                          </select>
+
+                          <div id="dynamicParamsBox" class="p-3 bg-light border rounded d-none">
+                              <div id="param-group-1" class="scenario-group d-none row g-3">
+                                  <div class="col-12"><label class="form-label">新主机名</label><input type="text" class="form-control" id="p1_hostname"></div>
+                              </div>
+                              <div id="param-group-2" class="scenario-group d-none row g-3">
+                                  <div class="col-md-4"><label class="form-label">接口名称</label><input type="text" class="form-control" id="p2_intf"></div>
+                                  <div class="col-md-4"><label class="form-label">IP 地址</label><input type="text" class="form-control" id="p2_ip"></div>
+                                  <div class="col-md-4"><label class="form-label">子网掩码</label><input type="text" class="form-control" id="p2_mask"></div>
+                              </div>
+                              <div id="param-group-3" class="scenario-group d-none row g-3">
+                                  <div class="col-md-6"><label class="form-label">VLAN ID</label><input type="number" class="form-control" id="p3_vlanid"></div>
+                                  <div class="col-md-6"><label class="form-label">VLAN 描述</label><input type="text" class="form-control" id="p3_vlandesc"></div>
+                              </div>
+                              <div id="param-group-4" class="scenario-group d-none row g-3">
+                                  <div class="col-md-4"><label class="form-label">目标网段</label><input type="text" class="form-control" id="p4_dest"></div>
+                                  <div class="col-md-4"><label class="form-label">掩码</label><input type="text" class="form-control" id="p4_mask"></div>
+                                  <div class="col-md-4"><label class="form-label">下一跳 IP</label><input type="text" class="form-control" id="p4_nexthop"></div>
+                              </div>
+                              <div id="param-group-5" class="scenario-group d-none row g-3">
+                                  <div class="col-md-6"><label class="form-label">接口名称</label><input type="text" class="form-control" id="p5_intf"></div>
+                                  <div class="col-md-6"><label class="form-label">执行动作</label>
+                                      <select class="form-select" id="p5_state">
+                                          <option value="down">Shutdown</option>
+                                          <option value="up">Undo Shutdown</option>
+                                      </select>
+                                  </div>
+                              </div>
+                              <div id="param-group-6" class="scenario-group d-none row g-3">
+                                  <div class="col-md-3"><label class="form-label">OSPF 进程号</label><input type="number" class="form-control" id="p6_ospfid" value="1"></div>
+                                  <div class="col-md-3"><label class="form-label">区域 (Area)</label><input type="number" class="form-control" id="p6_areaid" value="0"></div>
+                                  <div class="col-md-3"><label class="form-label">宣告网段</label><input type="text" class="form-control" id="p6_net"></div>
+                                  <div class="col-md-3"><label class="form-label">反掩码</label><input type="text" class="form-control" id="p6_wildcard"></div>
+                              </div>
+                          </div>
+                      </div>
+
+                      <div class="tab-pane fade" id="raw-pane" role="tabpanel">
+                        <textarea id="deployCommands" class="form-control bg-dark text-success font-monospace p-3" rows="8" placeholder="每行一条命令..."></textarea>
+                      </div>
+                    </div>
+                </div>
+
+                <div class="text-end">
+                    <span id="deployLoading" class="text-primary me-3 d-none fw-bold">
+                        <span class="spinner-border spinner-border-sm" role="status"></span> 引擎执行中，请稍候...
+                    </span>
+
+                    {% if session.get('role') in ['admin', 'operator'] %}
+                    <button type="button" class="btn btn-warning btn-lg fw-bold shadow-sm" id="btnExecuteDeploy" onclick="executeDeploy()">
+                        <i class="bi bi-lightning-charge-fill"></i> 一键下发配置
+                    </button>
+                    {% else %}
+                    <button type="button" class="btn btn-secondary btn-lg fw-bold shadow-sm" disabled>
+                        <i class="bi bi-lock-fill"></i> 游客模式不可下发配置
+                    </button>
+                    {% endif %}
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5 mb-4">
+        <div class="card shadow-sm border-0 h-100 bg-dark">
+            <div class="card-header bg-black text-success border-bottom border-secondary py-3 d-flex justify-content-between align-items-center">
+                <strong class="font-monospace"><i class="bi bi-terminal"></i> Terminal Output Console</strong>
+                <span class="spinner-grow spinner-grow-sm text-success d-none" id="consoleBlinker"></span>
+            </div>
+            <div class="card-body p-0">
+                <pre id="deployOutput" class="text-white p-4 font-monospace m-0" style="height: 600px; overflow-y: auto; font-size: 13.5px; white-space: pre-wrap; word-wrap: break-word;">等待指令输入...</pre>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// 动态切换向导输入框
+function toggleScenarioFields() {
+    const scenario = document.getElementById('scenarioSelect').value;
+    const box = document.getElementById('dynamicParamsBox');
+    document.querySelectorAll('.scenario-group').forEach(el => el.classList.add('d-none'));
+    if (scenario !== '0') {
+        box.classList.remove('d-none');
+        document.getElementById(`param-group-${scenario}`).classList.remove('d-none');
+    } else {
+        box.classList.add('d-none');
+    }
+}
+
+// 核心执行逻辑
+function executeDeploy() {
+    // 1. 获取目标设备
+    const deviceId = document.getElementById('targetDeviceSelect').value;
+    if (deviceId === '0') return alert("⚠️ 请先在顶部选择目标设备！");
+
+    const isWizardMode = document.getElementById('wizard-tab').classList.contains('active');
+    let apiUrl = '';
+    let payload = {};
+
+    // 2. 收集参数
+    if (isWizardMode) {
+        const scenario = document.getElementById('scenarioSelect').value;
+        if (scenario === '0') return alert("⚠️ 请选择一个配置场景！");
+        let params = {};
+        if (scenario === '1') params = { hostname: document.getElementById('p1_hostname').value };
+        if (scenario === '2') params = { intf_name: document.getElementById('p2_intf').value, ip_address: document.getElementById('p2_ip').value, subnet_mask: document.getElementById('p2_mask').value };
+        if (scenario === '3') params = { vlan_id: document.getElementById('p3_vlanid').value, vlan_desc: document.getElementById('p3_vlandesc').value };
+        if (scenario === '4') params = { dest_ip: document.getElementById('p4_dest').value, dest_mask: document.getElementById('p4_mask').value, nexthop: document.getElementById('p4_nexthop').value };
+        if (scenario === '5') params = { intf_name: document.getElementById('p5_intf').value, port_state: document.getElementById('p5_state').value };
+        if (scenario === '6') params = { ospf_id: document.getElementById('p6_ospfid').value, area_id: document.getElementById('p6_areaid').value, network: document.getElementById('p6_net').value, wildcard: document.getElementById('p6_wildcard').value };
+
+        apiUrl = `/device/deploy/wizard/${deviceId}`;
+        payload = { scenario: scenario, params: params };
+    } else {
+        const cmds = document.getElementById('deployCommands').value;
+        if (!cmds.trim()) return alert("⚠️ 请输入要下发的命令！");
+        apiUrl = `/device/deploy/${deviceId}`;
+        payload = { commands: cmds };
+    }
+
+    // 3. 更新 UI 状态
+    document.getElementById('btnExecuteDeploy').disabled = true;
+    document.getElementById('deployLoading').classList.remove('d-none');
+    document.getElementById('consoleBlinker').classList.remove('d-none');
+    document.getElementById('deployOutput').innerHTML = '<span class="text-warning">Establishing SSH/Telnet connection...\nTranslating intent to raw commands...\nWaiting for device prompt...</span>';
+
+    // 4. 发送请求
+    fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    })
+    .then(response => response.json())
+    .then(data => {
+        document.getElementById('btnExecuteDeploy').disabled = false;
+        document.getElementById('deployLoading').classList.add('d-none');
+        document.getElementById('consoleBlinker').classList.add('d-none');
+
+        let outputHtml = "";
+        if (data.generated_cmds) {
+            outputHtml += `<span class="text-info">[SYSTEM GENERATED COMMANDS]\n${data.generated_cmds}\n\n[DEVICE RESPONSE]\n</span>`;
+        }
+        if (data.status === '成功') {
+            outputHtml += `<span class="text-success">${data.output}</span>`;
+        } else {
+            outputHtml += `<span class="text-danger">❌ Execution Failed:\n${data.output}</span>`;
+        }
+        document.getElementById('deployOutput').innerHTML = outputHtml;
+    })
+    .catch(error => {
+        document.getElementById('btnExecuteDeploy').disabled = false;
+        document.getElementById('deployLoading').classList.add('d-none');
+        document.getElementById('consoleBlinker').classList.add('d-none');
+        document.getElementById('deployOutput').innerHTML = `<span class="text-danger">System Error: ${error}</span>`;
+    });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>网络设备配置备份系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+
+    <style>
+        body { background-color: #f4f6f9; }
+
+        /* ==========================================
+           侧边栏 (Sidebar) 现代化重构
+           ========================================== */
+        .sidebar { min-height: 100vh; background-color: #2b3035; color: white; box-shadow: 2px 0 8px rgba(0,0,0,0.15); z-index: 1000; }
+        .sidebar .brand { padding: 22px 20px; font-size: 1.25rem; font-weight: 800; background-color: #212529; text-align: center; letter-spacing: 1px; border-bottom: 1px solid #1a1d20; }
+
+        /* 模块分组标题 */
+        .sidebar-heading { color: #8a93a2; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1.5px; padding: 18px 20px 8px; font-weight: 700; }
+
+        /* 导航链接基础样式 */
+        .sidebar a { color: #adb5bd; text-decoration: none; padding: 12px 20px; display: flex; align-items: center; transition: all 0.2s ease; border-left: 4px solid transparent; font-size: 0.95rem; font-weight: 500;}
+        .sidebar a i { font-size: 1.15rem; width: 28px; text-align: center; margin-right: 8px; }
+
+        /* 悬停与常规激活状态 */
+        .sidebar a:hover { color: #ffffff; background-color: #343a40; border-left-color: #6c757d; }
+        .sidebar a.active { color: #ffffff; background-color: #0d6efd; border-left-color: #0a58ca; box-shadow: 0 2px 4px rgba(13, 110, 253, 0.3); }
+
+        /* 管理员专属菜单激活状态 (红色警戒调) */
+        .sidebar a.active-admin { color: #ffffff; background-color: #dc3545; border-left-color: #b02a37; box-shadow: 0 2px 4px rgba(220, 53, 69, 0.3); }
+
+        /* 主内容区 */
+        .main-content { padding: 20px; width: 100%; height: 100vh; overflow-y: auto; }
+        .card { border: none; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        .navbar { background-color: white; box-shadow: 0 2px 4px rgba(0,0,0,0.04); border-radius: 10px; }
+    </style>
+</head>
+<body class="d-flex overflow-hidden">
+
+   <div class="sidebar d-flex flex-column" style="width: 260px; flex-shrink: 0;">
+        <div class="brand">
+            <i class="bi bi-hdd-network text-primary"></i> 网络设备配置备份工具
+        </div>
+
+        <div class="flex-grow-1 py-2">
+            <div class="sidebar-heading">基础运维</div>
+            <a href="{{ url_for('dashboard.index') }}" class="{% if request.endpoint == 'dashboard.index' %}active{% endif %}">
+                <i class="bi bi-speedometer2"></i> 仪表盘大盘
+            </a>
+
+            <a href="{{ url_for('device.list_devices') }}" class="{% if request.endpoint == 'device.list_devices' %}active{% endif %}">
+                <i class="bi bi-router"></i> 设备资产管理
+            </a>
+
+            <a href="{{ url_for('backup.log_list') }}" class="{% if request.endpoint == 'backup.log_list' %}active{% endif %}">
+                <i class="bi bi-clock-history"></i> 备份日志与比对
+            </a>
+
+            <a href="/chat" class="{% if request.endpoint == 'chat.chat_page' %}active{% endif %}">
+                <i class="bi bi-robot"></i> AI 运维助手
+            </a>
+
+            {% if session.get('role') in ['admin', 'operator'] %}
+            <div class="sidebar-heading mt-2">高级操作</div>
+            <a href="{{ url_for('device.deploy_center_page') }}" class="{% if request.endpoint == 'device.deploy_center_page' %}active{% endif %}">
+                <i class="bi bi-magic text-warning"></i> 自动化配置下发
+            </a>
+            {% endif %}
+
+            {% if session.get('role') == 'admin' %}
+            <div class="sidebar-heading mt-2">系统管理</div>
+            <a href="{{ url_for('auth.manage_users') }}" class="{% if request.endpoint == 'auth.manage_users' %}active-admin{% endif %}">
+                <i class="bi bi-shield-lock-fill text-danger"></i> 用户与权限管理
+            </a>
+            <a href="{{ url_for('auth.audit_logs') }}" class="{% if request.endpoint == 'auth.audit_logs' %}active-admin{% endif %}">
+                <i class="bi bi-journal-text text-warning"></i> 操作审计日志
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="main-content">
+        <nav class="navbar navbar-expand-lg px-4 mb-4">
+            <div class="container-fluid">
+                <span class="navbar-brand mb-0 h1 fw-bold text-secondary" style="letter-spacing: 1px;">工作台控制中心</span>
+                <div class="d-flex align-items-center">
+                    <span class="me-4 text-secondary fw-bold">
+                        <i class="bi bi-person-circle fs-5 align-middle me-1"></i> {{ session.get('username') }}
+                        {% if session.get('role') == 'admin' %}
+                            <span class="badge bg-danger ms-2 shadow-sm">ADMIN</span>
+                        {% elif session.get('role') == 'operator' %}
+                            <span class="badge bg-primary ms-2 shadow-sm">OPERATOR</span>
+                        {% else %}
+                            <span class="badge bg-secondary ms-2 shadow-sm">GUEST</span>
+                        {% endif %}
+                    </span>
+                    <a href="{{ url_for('auth.logout') }}" class="btn btn-sm btn-outline-danger shadow-sm"><i class="bi bi-box-arrow-right"></i> 安全退出</a>
+                </div>
+            </div>
+        </nav>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm border-0" role="alert">
+                        <strong>系统通知：</strong>{{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

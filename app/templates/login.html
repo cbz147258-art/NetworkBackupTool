@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>系统登录 - 网络配置备份工具系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+
+    <style>
+        /* 深度科技感动态渐变背景 */
+        body {
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(-45deg, #060e1b, #0d264f, #1e3a68, #060e1b);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            overflow: hidden;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* 科技感网格图层 */
+        .bg-grid {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-image:
+                linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .login-container {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 440px;
+            padding: 20px;
+        }
+
+        /* 毛玻璃卡片 */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border-radius: 24px;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.6);
+            padding: 45px 40px;
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .glass-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .logo-icon {
+            font-size: 3.5rem;
+            background: -webkit-linear-gradient(45deg, #0d6efd, #0dcaf0);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 5px;
+            display: inline-block;
+        }
+        .system-title { font-weight: 800; color: #1a1d20; letter-spacing: -0.5px; }
+        .system-subtitle { color: #6c757d; font-size: 0.9rem; letter-spacing: 1px; margin-bottom: 35px; text-transform: uppercase;}
+        .alert { border-radius: 12px; border-radius: 12px; border: none; font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+    <div class="bg-grid"></div>
+
+    <div class="login-container">
+        <div class="glass-card">
+            <div class="text-center">
+                <div class="logo-icon"><i class="bi bi-hdd-network-fill"></i></div>
+                <h3 class="system-title">网络控制台</h3>
+                <p class="system-subtitle fw-bold">网络配置备份工具系统</p>
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ 'success' if category == 'success' else ('danger' if category == 'danger' else 'warning') }} alert-dismissible fade show shadow-sm" role="alert">
+                            {% if category == 'success' %}
+                                <i class="bi bi-check-circle-fill me-2"></i>
+                            {% else %}
+                                <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                            {% endif %}
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <form method="POST" action="" autocomplete="off">
+                <div class="position-relative mb-4">
+                    <div class="form-floating">
+                        <input type="text" class="form-control" id="username" name="username" placeholder="登录账号" required autocomplete="new-password" value="">
+                        <label for="username">请输入系统账号</label>
+                    </div>
+                </div>
+
+                <div class="position-relative mb-4">
+                    <div class="form-floating">
+                        <input type="password" class="form-control" id="password" name="password" placeholder="登录密码" required autocomplete="new-password" value="">
+                        <label for="password">请输入安全密码</label>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 btn-login text-white shadow-sm">
+                    授 权 登 录 <i class="bi bi-arrow-right-circle-fill ms-1"></i>
+                </button>
+            </form>
+
+            </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        window.onload = function() {
+            setTimeout(function() {
+                document.getElementById('username').value = '';
+                document.getElementById('password').value = '';
+            }, 50);
+        };
+    </script>
+</body>
+</html>

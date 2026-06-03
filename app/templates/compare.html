@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card shadow-sm border-0">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+        <strong>
+            <i class="bi bi-file-earmark-diff text-primary"></i>
+            设备配置差异分析审计 - <span class="text-primary">{{ device.ip_address }}</span>
+        </strong>
+        <a href="javascript:history.back()" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> 返回日志列表
+        </a>
+    </div>
+    <div class="card-body p-0">
+
+        <style>
+            /* 强制全宽，强制等宽列布局 */
+            table.diff {
+                width: 100% !important;
+                table-layout: fixed !important;
+                font-family: Consolas, "Courier New", monospace;
+                font-size: 13.5px;
+                border-collapse: collapse;
+            }
+            /* 顶部表头美化 */
+            table.diff th {
+                background-color: #f6f8fa !important;
+                border: 1px solid #d0d7de !important;
+                padding: 12px;
+                text-align: center;
+                color: #24292f;
+                font-weight: bold;
+                font-size: 14px;
+            }
+            /* 单元格内容自动换行，保留缩进 */
+            table.diff td {
+                padding: 4px 8px;
+                border: 1px solid #d0d7de;
+                word-wrap: break-word;
+                white-space: pre-wrap;
+                vertical-align: top;
+            }
+            /* 【重点】直接隐藏掉那些乱七八糟的锚点字母 t、n 等 */
+            table.diff a {
+                display: none !important;
+            }
+            /* 差异高亮：GitHub 风格的红绿黄 */
+            table.diff .diff_add { background-color: #e6ffec !important; }
+            table.diff .diff_sub { background-color: #ffebe9 !important; }
+            table.diff .diff_chg { background-color: #fff8c5 !important; }
+
+            /* 行号列单独处理：变窄、置灰 */
+            table.diff td.diff_header {
+                width: 40px !important;
+                background-color: #f6f8fa !important;
+                text-align: right;
+                color: #57606a;
+                border-right: 1px solid #d0d7de;
+                user-select: none;
+            }
+        </style>
+
+        <div class="table-responsive p-3 bg-light">
+            {% if diff_html and '<tbody>' in diff_html %}
+                {{ diff_html | safe }}
+            {% else %}
+                <div class="alert alert-success m-4 text-center shadow-sm">
+                    <i class="bi bi-shield-check fs-1 d-block mb-3 text-success"></i>
+                    <h5 class="alert-heading">完美匹配</h5>
+                    <p class="mb-0">您选择的这两个版本的配置完全一致，未发现任何变更。</p>
+                </div>
+            {% endif %}
+        </div>
+
+    </div>
+</div>
+{% endblock %}

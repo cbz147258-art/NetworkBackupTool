@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card text-white bg-primary shadow-sm h-100 border-0">
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="card-title mb-1 opacity-75">纳管设备总数</h6>
+                    <h2 class="display-6 fw-bold mb-0">{{ total_devices }} 台</h2>
+                </div>
+                <i class="bi bi-server fs-1 opacity-50"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card text-white bg-success shadow-sm h-100 border-0">
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="card-title mb-1 opacity-75">今日备份成功</h6>
+                    <h2 class="display-6 fw-bold mb-0">{{ today_success }} 次</h2>
+                </div>
+                <i class="bi bi-check-circle fs-1 opacity-50"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card text-white bg-danger shadow-sm h-100 border-0">
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="card-title mb-1 opacity-75">今日备份异常</h6>
+                    <h2 class="display-6 fw-bold mb-0">{{ today_fail }} 次</h2>
+                </div>
+                <i class="bi bi-exclamation-triangle fs-1 opacity-50"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-5 mb-4">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white py-3">
+                <strong class="text-secondary">设备厂商分布</strong>
+            </div>
+            <div class="card-body">
+                <div id="vendorChart" style="height: 300px; width: 100%;"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-7 mb-4">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white py-3">
+                <strong class="text-secondary">七日备份任务趋势</strong>
+            </div>
+            <div class="card-body">
+                <div id="trendChart" style="height: 300px; width: 100%;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+
+    // 1. 厂商分布饼图
+    var pieChart = echarts.init(document.getElementById('vendorChart'));
+    var pieOption = {
+        tooltip: { trigger: 'item' },
+        legend: { top: '5%', left: 'center' },
+        // ECharts 颜色主题
+        color: ['#5470c6', '#91cc75', '#fac858', '#ee6666'],
+        series: [{
+            name: '设备厂商',
+            type: 'pie',
+            radius: ['40%', '70%'],
+            avoidLabelOverlap: false,
+            itemStyle: { borderRadius: 10, borderColor: '#fff', borderWidth: 2 },
+            label: { show: false, position: 'center' },
+            emphasis: { label: { show: true, fontSize: '20', fontWeight: 'bold' } },
+            labelLine: { show: false },
+            // 这里接收后端传来的 JSON 数据！
+            data: {{ vendor_data | tojson | safe }}
+        }]
+    };
+    pieChart.setOption(pieOption);
+
+    // 2. 七日趋势折线图
+    var lineChart = echarts.init(document.getElementById('trendChart'));
+    var lineOption = {
+        tooltip: { trigger: 'axis' },
+        legend: { data: ['成功', '失败'] },
+        grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+        xAxis: {
+            type: 'category',
+            boundaryGap: false,
+            // 【核心魔法】注入后端的日期列表
+            data: {{ trend_dates | tojson | safe }}
+        },
+        yAxis: { type: 'value', minInterval: 1 },
+        series: [
+            {
+                name: '成功',
+                type: 'line',
+                smooth: true,
+                itemStyle: { color: '#198754' },
+                areaStyle: { opacity: 0.1, color: '#198754' },
+                // 【核心魔法】注入成功数据
+                data: {{ trend_success | tojson | safe }}
+            },
+            {
+                name: '失败',
+                type: 'line',
+                smooth: true,
+                itemStyle: { color: '#dc3545' },
+                areaStyle: { opacity: 0.1, color: '#dc3545' },
+                // 【核心魔法】注入失败数据
+                data: {{ trend_fail | tojson | safe }}
+            }
+        ]
+    };
+    lineChart.setOption(lineOption);
+
+    // 窗口缩放自适应
+    window.addEventListener('resize', function() {
+        pieChart.resize();
+        lineChart.resize();
+    });
+});
+</script>
+{% endblock %}

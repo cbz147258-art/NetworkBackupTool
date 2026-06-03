@@ -1,0 +1,14 @@
+# Web 框架核心
+Flask==3.0.2
+
+# 数据库 ORM (对象关系映射)，用于简化 SQLite 的操作
+Flask-SQLAlchemy==3.1.1
+
+# 网络自动化核心库，负责与网络设备建立 SSH/Telnet 连接
+netmiko==4.3.0
+
+# 密码学库，提供 Fernet 对称加密，用于安全存储设备密码
+cryptography==42.0.5
+
+# 定时任务调度器，用于实现自动化备份周期的控制
+APScheduler==3.10.4

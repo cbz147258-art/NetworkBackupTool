@@ -1,0 +1,33 @@
+
+
+
+Login authentication
+
+
+Username:admin
+Password:
+Info: The max number of VTY users is 5, and the number
+      of current VTY users on line is 1.
+      The current login time is 2026-05-28 09:00:30.
+<test>
+<test>
+<test>screen-length 0 temporary
+Info: The configuration takes effect on the current user terminal interface only.
+<test>
+<test>return
+<test>
+<test>system-view
+Enter system view, return user view with Ctrl+Z.
+[test]
+[test]vlan 200
+[test-vlan200]description test
+[test-vlan200]
+[test-vlan200]return
+<test>
+<test>save
+The current configuration will be written to the device.
+Are you sure to continue?[Y/N]y
+Now saving the current configuration to the slot 0.
+Save the configuration successfully.
+<test>
+<test>quit

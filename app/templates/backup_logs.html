@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card shadow-sm border-0 border-top border-primary border-4 mb-4">
+    <div class="card-body bg-light rounded">
+        <form method="GET" action="{{ url_for('backup.log_list') }}" class="row g-3 align-items-end">
+
+            <div class="col-md-3">
+                <label class="form-label fw-bold text-secondary text-uppercase" style="font-size: 0.8rem;"><i class="bi bi-router"></i> 目标设备</label>
+                <select class="form-select border-primary" name="device_id">
+                    <option value="">-- 全部设备 --</option>
+                    {% for device in devices %}
+                        <option value="{{ device.id }}" {% if request.args.get('device_id')|int == device.id %}selected{% endif %}>
+                            {{ device.ip_address }} ({{ device.vendor|upper }})
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-2">
+                <label class="form-label fw-bold text-secondary text-uppercase" style="font-size: 0.8rem;"><i class="bi bi-activity"></i> 备份状态</label>
+                <select class="form-select border-secondary" name="status">
+                    <option value="">-- 全部状态 --</option>
+                    <option value="成功" {% if request.args.get('status') == '成功' %}selected{% endif %}>✅ 成功</option>
+                    <option value="失败" {% if request.args.get('status') == '失败' %}selected{% endif %}>❌ 失败</option>
+                </select>
+            </div>
+
+            <div class="col-md-2">
+                <label class="form-label fw-bold text-secondary text-uppercase" style="font-size: 0.8rem;"><i class="bi bi-calendar-range"></i> 起始日期</label>
+                <input type="date" class="form-control border-secondary" name="start_date" value="{{ request.args.get('start_date', '') }}">
+            </div>
+
+            <div class="col-md-2">
+                <label class="form-label fw-bold text-secondary text-uppercase" style="font-size: 0.8rem;"><i class="bi bi-calendar-range-fill"></i> 结束日期</label>
+                <input type="date" class="form-control border-secondary" name="end_date" value="{{ request.args.get('end_date', '') }}">
+            </div>
+
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-primary fw-bold shadow-sm me-2"><i class="bi bi-search"></i> 综合查询</button>
+                <a href="{{ url_for('backup.log_list') }}" class="btn btn-outline-secondary"><i class="bi bi-arrow-clockwise"></i> 重置</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card shadow-sm border-0">
+    <form action="{{ url_for('backup.compare_view') }}" method="GET" id="diffForm">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center py-3 border-bottom border-light">
+            <strong><i class="bi bi-clock-history text-primary"></i> 历史备份追溯大盘</strong>
+
+            <button type="submit" class="btn btn-sm btn-dark fw-bold shadow-sm" id="btnCompare">
+                <i class="bi bi-file-diff"></i> 生成版本差异对比报告
+            </button>
+        </div>
+
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-4" width="8%">比对</th>
+                            <th width="10%">Log ID</th>
+                            <th width="18%">设备 IP</th>
+                            <th width="12%">状态</th>
+                            <th width="15%">触发操作员</th>
+                            <th width="22%">备份时间</th>
+                            <th class="text-end pe-4" width="15%">查看原文</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in logs %}
+                        <tr>
+                            <td class="ps-4">
+                                {% if log.status == '成功' %}
+                                    <div class="form-check">
+                                        <input class="form-check-input diff-checkbox border-primary" type="checkbox" name="log1_id" value="{{ log.id }}" onchange="handleCheckbox(this)">
+                                    </div>
+                                {% else %}
+                                    <i class="bi bi-dash text-muted"></i>
+                                {% endif %}
+                            </td>
+                            <td class="text-muted">#{{ log.id }}</td>
+                            <td><strong class="text-dark">{{ log.device.ip_address }}</strong></td>
+                            <td>
+                                {% if log.status == '成功' %}
+                                    <span class="badge bg-success bg-opacity-10 text-success border border-success"><i class="bi bi-check-circle"></i> 成功</span>
+                                {% else %}
+                                    <span class="badge bg-danger bg-opacity-10 text-danger border border-danger"><i class="bi bi-x-circle"></i> 失败</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-secondary"><i class="bi bi-person text-muted"></i> {{ log.triggered_by }}</td>
+                            <td class="text-secondary" style="font-family: monospace;">{{ log.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                            <td class="text-end pe-4">
+                                {% if log.status == '成功' %}
+                                    <button type="button" class="btn btn-sm btn-outline-info" onclick="viewFile({{ log.id }})">
+                                        <i class="bi bi-file-text"></i> 预览
+                                    </button>
+                                {% else %}
+                                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="alert('失败详情：\n{{ log.message }}')">
+                                        <i class="bi bi-bug"></i> 报错
+                                    </button>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center py-5 text-muted">
+                                <i class="bi bi-search fs-1 d-block mb-2 opacity-50"></i>
+                                在该检索条件下未找到任何备份日志。
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </form>
+</div>
+
+<div class="modal fade" id="fileModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-xl">
+    <div class="modal-content">
+      <div class="modal-header bg-dark text-white">
+        <h5 class="modal-title"><i class="bi bi-file-earmark-code"></i> 物理配置文件预览</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-0 bg-light">
+          <pre id="fileContent" class="p-4 m-0 font-monospace text-dark" style="max-height: 60vh; overflow-y: auto; font-size: 13px;"></pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// 控制复选框：最多只能勾选两个，并且自动修改它们的 name 为 log1_id 和 log2_id 供后端接收
+function handleCheckbox(checkbox) {
+    const checkedBoxes = document.querySelectorAll('.diff-checkbox:checked');
+    if (checkedBoxes.length > 2) {
+        checkbox.checked = false;
+        alert("只能选择两个版本进行比对！");
+        return;
+    }
+
+    // 动态修改 name，保证第一个是 log1_id，第二个是 log2_id
+    checkedBoxes.forEach((box, index) => {
+        box.name = index === 0 ? 'log1_id' : 'log2_id';
+    });
+}
+
+// 阻止只有 1 个勾选时提交表单
+document.getElementById('diffForm').addEventListener('submit', function(e) {
+    const checkedBoxes = document.querySelectorAll('.diff-checkbox:checked');
+    if (checkedBoxes.length !== 2) {
+        e.preventDefault();
+        alert("⚠️ 请勾选【两个】成功的备份日志，再点击生成对比报告！");
+    }
+});
+
+// AJAX 查看物理文件内容
+function viewFile(logId) {
+    document.getElementById('fileContent').innerText = "努力从服务器拉取文件中...";
+    var modal = new bootstrap.Modal(document.getElementById('fileModal'));
+    modal.show();
+
+    fetch('/backup/view/' + logId)
+        .then(response => {
+            if (!response.ok) throw new Error("文件读取失败");
+            return response.text();
+        })
+        .then(text => {
+            document.getElementById('fileContent').innerText = text;
+        })
+        .catch(error => {
+            document.getElementById('fileContent').innerText = "发生错误：" + error.message;
+        });
+}
+</script>
+{% endblock %}
